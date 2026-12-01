@@ -75,7 +75,7 @@ def _random_daily_schedule() -> str:
 def _compile_extra_env_vars() -> Dict[str, str]:
     """Build the extra_env_vars dict with a Juju-managed marker and dual-case proxy vars.
 
-    Aligns with the proxy normalization in services._compile_standard_proxy_environment.
+    Aligns with the proxy normalization in services.compile_standard_proxy_environment.
 
     Returns:
         Dictionary suitable for JSON-encoding into an extra_env_vars extraArgs value.

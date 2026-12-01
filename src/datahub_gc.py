@@ -5,7 +5,7 @@
 
 import json
 import logging
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 import graphql
 import literals
@@ -15,21 +15,22 @@ from relations.trino import PROXY_ENV_KEYS
 logger = logging.getLogger(__name__)
 
 
-def _apply_proxy_env_vars(extra_args: List[Dict[str, str]]) -> bool:
-    """Set the actions service's proxy variables in the source's extra_env_vars.
+def _with_proxy_env_vars(extra_args: List[Dict[str, str]]) -> Tuple[List[Dict[str, str]], bool]:
+    """Return the source's extraArgs with the actions service's proxy variables set.
 
-    The executor installs the source's venv with only these variables in its
+    The executor installs the source's venv with only the extra_env_vars in its
     environment, so the proxy the charm sets on the actions service does not
-    reach the install otherwise. Other variables are left as they are.
+    reach the install otherwise. Other entries and variables are left as they are.
 
     Args:
-        extra_args: The source's extraArgs entries, modified in place.
+        extra_args: The source's extraArgs entries.
 
     Returns:
-        True if any variable was changed, False if they were already current.
+        The updated entries, and whether any variable changed.
     """
-    desired = services._compile_standard_proxy_environment(extra_no_proxy_hosts=["localhost"])
-    for entry in extra_args:
+    desired = services.compile_standard_proxy_environment(extra_no_proxy_hosts=["localhost"])
+    updated_args = [dict(entry) for entry in extra_args]
+    for entry in updated_args:
         if entry.get("key") != "extra_env_vars":
             continue
         try:
@@ -43,13 +44,12 @@ def _apply_proxy_env_vars(extra_args: List[Dict[str, str]]) -> bool:
             if key not in desired:
                 updated.pop(key, None)
         if updated == env_vars:
-            return False
+            return updated_args, False
         entry["value"] = json.dumps(updated)
-        return True
+        return updated_args, True
     if not desired:
-        return False
-    extra_args.append({"key": "extra_env_vars", "value": json.dumps(desired)})
-    return True
+        return updated_args, False
+    return [*updated_args, {"key": "extra_env_vars", "value": json.dumps(desired)}], True
 
 
 def reconcile_gc_source(system_client_id: str, system_client_secret: str) -> bool:
@@ -78,7 +78,7 @@ def reconcile_gc_source(system_client_id: str, system_client_secret: str) -> boo
 
     config = source.get("config") or {}
     extra_args = [{"key": arg["key"], "value": arg["value"]} for arg in config.get("extraArgs") or []]
-    env_changed = _apply_proxy_env_vars(extra_args)
+    extra_args, env_changed = _with_proxy_env_vars(extra_args)
     version = config.get("version")
     if not env_changed and version != "":
         return False

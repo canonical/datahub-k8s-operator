@@ -88,7 +88,7 @@ def test_compile_standard_proxy_environment():
         },
         clear=True,
     ):
-        env = services._compile_standard_proxy_environment(
+        env = services.compile_standard_proxy_environment(
             extra_no_proxy_hosts=["localhost", "localhost", "datahub-gms"]
         )
 
