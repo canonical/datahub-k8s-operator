@@ -128,6 +128,19 @@ def test_operator_version_and_env_vars_are_kept(update):
     assert _env_vars(input_data) == {"OPERATOR_VAR": "keep", **PROXY_VARS}
 
 
+@pytest.mark.parametrize("value", ["null", "[]", '"text"', "not json"])
+def test_non_object_env_vars_are_replaced(update, value):
+    """An extra_env_vars value that is not a JSON object is replaced, and the version is fixed."""
+    extra_args = [{"key": "extra_env_vars", "value": value}]
+    source = _bootstrapped_source(extraArgs=extra_args)
+
+    assert _reconcile(source, PROXY_ENV) is True
+
+    input_data = update.call_args.args[2]
+    assert "version" not in input_data["config"]
+    assert _env_vars(input_data) == PROXY_VARS
+
+
 def test_proxy_removed_from_the_model_is_removed(update):
     """Proxy variables no longer in the model config are dropped."""
     extra_args = [{"key": "extra_env_vars", "value": json.dumps({**PROXY_VARS, "OPERATOR_VAR": "keep"})}]

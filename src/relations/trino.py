@@ -221,10 +221,12 @@ def _filter_juju_managed(sources: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 continue
             try:
                 env_vars = json.loads(arg.get("value", "{}"))
-                if env_vars.get(JUJU_MANAGED_KEY) == "true":
-                    managed.append(source)
             except (json.JSONDecodeError, TypeError):
+                env_vars = None
+            if not isinstance(env_vars, dict):
                 logger.warning("Malformed extra_env_vars JSON in source '%s'", source.get("name"))
+            elif env_vars.get(JUJU_MANAGED_KEY) == "true":
+                managed.append(source)
             break
     return managed
 

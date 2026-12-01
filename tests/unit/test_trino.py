@@ -127,6 +127,26 @@ class TestHelpers:
         assert len(result) == 1
         assert result[0]["urn"] == "urn:1"
 
+    def test_filter_juju_managed_skips_non_object_env_vars(self):
+        """Filter skips sources whose extra_env_vars is not a JSON object, and keeps the rest."""
+        sources = [
+            {
+                "urn": f"urn:{value}",
+                "name": "manual",
+                "config": {"extraArgs": [{"key": "extra_env_vars", "value": value}]},
+            }
+            for value in ("null", "[]", '"text"', "not json", None)
+        ]
+        sources.append(
+            {
+                "urn": "urn:managed",
+                "name": "[juju] a-ingestion",
+                "config": {"extraArgs": [{"key": "extra_env_vars", "value": json.dumps({JUJU_MANAGED_KEY: "true"})}]},
+            }
+        )
+        result = _filter_juju_managed(sources)
+        assert [source["urn"] for source in result] == ["urn:managed"]
+
     def test_filter_juju_managed_empty_extra_args(self):
         """Filter handles sources with no extraArgs gracefully."""
         sources = [

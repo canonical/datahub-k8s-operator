@@ -36,6 +36,8 @@ def _apply_proxy_env_vars(extra_args: List[Dict[str, str]]) -> bool:
             env_vars = json.loads(entry.get("value") or "{}")
         except (json.JSONDecodeError, TypeError):
             env_vars = {}
+        if not isinstance(env_vars, dict):
+            env_vars = {}
         updated = {**env_vars, **desired}
         for key in PROXY_ENV_KEYS:
             if key not in desired:
