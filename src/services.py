@@ -112,7 +112,7 @@ def _kafka_topic_names(prefix: str) -> Dict[str, str]:
     return names
 
 
-def _compile_standard_proxy_environment(extra_no_proxy_hosts: Optional[List[str]] = None) -> Dict[str, str]:
+def compile_standard_proxy_environment(extra_no_proxy_hosts: Optional[List[str]] = None) -> Dict[str, str]:
     """Compile standard proxy variables from Juju charm proxy environment variables.
 
     Args:
@@ -317,7 +317,7 @@ class ActionsService(AbstractService):
         }
         kafka_env = _kafka_topic_names(context.charm.config.kafka_topic_prefix)
         env.update(kafka_env)
-        env.update(_compile_standard_proxy_environment(extra_no_proxy_hosts=["localhost", env["DATAHUB_GMS_HOST"]]))
+        env.update(compile_standard_proxy_environment(extra_no_proxy_hosts=["localhost", env["DATAHUB_GMS_HOST"]]))
 
         env["DATAHUB_SYSTEM_CLIENT_ID"] = context.charm.system_client_id
         env["DATAHUB_SYSTEM_CLIENT_SECRET"] = context.charm.system_client_secret

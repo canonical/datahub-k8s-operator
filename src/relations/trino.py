@@ -75,7 +75,7 @@ def _random_daily_schedule() -> str:
 def _compile_extra_env_vars() -> Dict[str, str]:
     """Build the extra_env_vars dict with a Juju-managed marker and dual-case proxy vars.
 
-    Aligns with the proxy normalization in services._compile_standard_proxy_environment.
+    Aligns with the proxy normalization in services.compile_standard_proxy_environment.
 
     Returns:
         Dictionary suitable for JSON-encoding into an extra_env_vars extraArgs value.
@@ -221,10 +221,12 @@ def _filter_juju_managed(sources: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 continue
             try:
                 env_vars = json.loads(arg.get("value", "{}"))
-                if env_vars.get(JUJU_MANAGED_KEY) == "true":
-                    managed.append(source)
             except (json.JSONDecodeError, TypeError):
+                env_vars = None
+            if not isinstance(env_vars, dict):
                 logger.warning("Malformed extra_env_vars JSON in source '%s'", source.get("name"))
+            elif env_vars.get(JUJU_MANAGED_KEY) == "true":
+                managed.append(source)
             break
     return managed
 
